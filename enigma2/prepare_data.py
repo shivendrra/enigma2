@@ -1,4 +1,5 @@
 import argparse, gzip, json, os, urllib.request
+import ssl, shutil, certifi
 import numpy as np
 from config import Cfg as cfg
 
@@ -55,7 +56,9 @@ def main():
     path = args.fasta or os.path.join(cfg.root, "hg38.fa.gz")
     if not os.path.exists(path):
       print("downloading", cfg.fasta_url)
-      urllib.request.urlretrieve(cfg.fasta_url, path)
+      ctx = ssl.create_default_context(cafile=certifi.where())
+      with urllib.request.urlopen(cfg.fasta_url, context=ctx) as r, open(path, "wb") as f:
+        shutil.copyfileobj(r, f)
   lut, chroms = make_lut(), {}
   for name, arr in parse_fasta(path, set(cfg.chroms), lut):
     b = arr & 7
