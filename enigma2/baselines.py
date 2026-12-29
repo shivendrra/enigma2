@@ -2,7 +2,7 @@ import argparse, json, os
 import numpy as np
 from config import Cfg as cfg
 from genome import Genome
-from eval_suite import load_eval, summarize, evaluate_infill, uniform_predict, composition_predict
+from eval_suite import load_eval, summarize, evaluate_infill, uniform_predict, composition_predict, eval_sets
 
 def count_markov(arrs, order, chunk=1 << 24):
   V = 4 ** order
@@ -47,7 +47,7 @@ def main():
   ap.add_argument("--orders", type=int, nargs="+", default=[0, 2, 4, 8, 10])
   args = ap.parse_args()
   g = Genome("train")
-  sets = {"val": load_eval("val")[0], "test": load_eval("test")[0], "test_clean": load_eval("test", max_leak=0.0)[0]}
+  sets = eval_sets()
   skip = max(max(args.orders), 1)
   results = {}
   comp = count_markov(g.arrs, 0)[0].astype(np.float64)

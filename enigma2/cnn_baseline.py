@@ -2,7 +2,7 @@ import numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 from torch.utils.data import DataLoader
 from config import Cfg as cfg
 from dataset import TrainStream
-from eval_suite import load_eval, summarize
+from eval_suite import load_eval, summarize, eval_sets
 
 class CausalCNN(nn.Module):
   def __init__(self, d=128, layers=8, k=3):
@@ -61,5 +61,5 @@ def evaluate(model, W, skip=64, bs=64):
 if __name__ == "__main__":
   model = train()
   torch.save(model.state_dict(), f"{cfg.root}/cnn_baseline.pt")
-  for name, W in (("val", load_eval("val")[0]), ("test", load_eval("test")[0]), ("test_clean", load_eval("test", max_leak=0.0)[0])):
+  for name, W in eval_sets().items():
     print(name, evaluate(model, W))

@@ -3,6 +3,16 @@ import numpy as np
 from config import Cfg as cfg
 from config import MASK_TOKEN
 
+TIERS = {"val": ("val", None), "test": ("test", None), "test_le0.1": ("test", 0.1), "test_clean": ("test", 0.0)}
+
+def eval_sets():
+  out = {}
+  for name, (split, max_leak) in TIERS.items():
+    W, _ = load_eval(split, max_leak)
+    print(f"{name}: {len(W)} windows")
+    out[name] = W
+  return out
+
 def load_eval(split, max_leak=None):
   z = np.load(os.path.join(cfg.root, f"eval_{split}.npz"))
   W, leak = z["W"], z["leak"]
