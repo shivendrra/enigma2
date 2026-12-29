@@ -2,6 +2,9 @@ import argparse, json, os, time
 import numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 from config import Cfg as cfg
 from genome import Genome
+from torch.nn.attention import sdpa_kernel, SDPBackend
+
+DTYPE = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.get_device_capability(0)[0] >= 8 else torch.float16
 
 class Block(nn.Module):
   def __init__(self, d, h):
@@ -41,13 +44,14 @@ def bench_stack(L, d, layers, heads, tokens, steps=5):
       if i == 2:
         torch.cuda.synchronize()
         t = time.time()
-      with torch.autocast("cuda", dtype=torch.bfloat16):
+      with torch.autocast("cuda", dtype=DTYPE), sdpa_kernel([SDPBackend.FLASH_ATTENTION, SDPBackend.EFFICIENT_ATTENTION]):
         y = model(x)
       y.float().mean().backward()
     torch.cuda.synchronize()
     dt = (time.time() - t) / steps
     return bs * L / dt, torch.cuda.max_memory_allocated() / 2 ** 30
-  except torch.cuda.OutOfMemoryError:
+  except RuntimeError as e:
+    print("  failed:", str(e).splitlines()[0][:120])
     return None, None
   finally:
     del model, x

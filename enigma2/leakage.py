@@ -1,5 +1,6 @@
 import os
 import numpy as np
+import json, hashlib
 from config import Cfg as cfg
 from genome import Genome
 
@@ -41,12 +42,23 @@ def sampled_hashes(a, chunk=1 << 24):
 
   return np.concatenate(out) if out else np.zeros(0, dtype=np.uint64)
 
+def signature():
+  g = Genome("train")
+  info = {"k": K, "sub": 64, "chroms": [[n, int(len(a))] for n, a in zip(g.names, g.arrs)]}
+  return hashlib.sha1(json.dumps(info, sort_keys=True).encode()).hexdigest()
+
 def build_index(path):
-  if os.path.exists(path):
-    return np.load(path)
+  sig, meta = signature(), path + ".meta"
+  if os.path.exists(path) and os.path.exists(meta):
+    with open(meta) as f:
+      if f.read() == sig:
+        return np.load(path)
+  print("building train fingerprint index (cache missing or stale)")
   g = Genome("train")
   ref = np.unique(np.concatenate([sampled_hashes(a) for a in g.arrs]))
   np.save(path, ref)
+  with open(meta, "w") as f:
+    f.write(sig)
   return ref
 
 def in_set(ref, h):
@@ -85,6 +97,7 @@ def main():
     leak = np.nan_to_num(np.array([window_leak(ref, w) for w in W]), nan=0.0)
     q = np.quantile(leak, [0.5, 0.9, 0.99])
     print(f"{split}: window leak quantiles 50/90/99% = {q}, windows with any leak = {(leak > 0).mean():.1%}")
+    print(f"{split}: windows with leak<=0.1: {(leak <= 0.1).mean():.1%}, leak==0: {(leak == 0).mean():.1%}")
     np.savez(os.path.join(cfg.root, f"eval_{split}.npz"), W=W, leak=leak, chrom=np.array(names), start=np.array(starts))
 
 if __name__ == "__main__":
