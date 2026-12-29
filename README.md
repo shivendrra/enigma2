@@ -11,14 +11,35 @@ A genomic language model for human DNA: it learns to **generate**, **complete** 
 - A better tokenizer than fixed k-mers, built on [Biosaic](https://github.com/delveopers/biosaic) (DNA, RNA and protein).
 - Start with the human genome, medium context (1-10 kb), and scale context length based on measured results.
 
-## How we evaluate
+## Baseline results (Phase 0)
 
-Genomes are full of repeats, so naive scores are misleading. Enigma2 uses:
+Scores are in **bits per base** (lower is better; 2.0 is blind guessing). They are measured on held-out chromosomes, with leakage tiers explained above. Any Enigma2 model must beat these.
 
-- **Chromosome-level splits:** train on most chromosomes, tune on chr20, test on chr21 and chr22.
-- **Leakage tiers:** every test window is scored by how much of it also appears in training, giving `test`, `test_le0.1` and `test_clean`. Headline results use `test_clean`.
-- **One metric:** bits per base, so any tokenizer or model can be compared fairly.
-- **Eight infill tasks:** short, medium and long gaps, truncated endings, and random masking.
+### Next-base prediction
+
+| Model | test | test_le0.1 | test_clean |
+|---|---|---|---|
+| Order-10 Markov (counting) | 1.726 | 1.881 | 1.928 |
+| Small causal CNN (~0.4M params) | 1.647 | 1.823 | 1.868 |
+
+Windows per tier: `test` 2000, `test_le0.1` 1018, `test_clean` 607. Differences under about 0.01 bpb are within noise.
+
+### Infill tasks (masked bidirectional CNN, `test_clean`)
+
+| Task | bpb | accuracy |
+|---|---|---|
+| gap of 8 bases | 1.925 | 0.340 |
+| gap of 64 bases | 1.946 | 0.327 |
+| gap of 256 bases | 1.957 | 0.316 |
+| last 25% hidden | 1.969 | 0.304 |
+| last 50% hidden | 1.977 | 0.296 |
+| 15% random masking | 1.819 | 0.395 |
+| 50% random masking | 1.877 | 0.369 |
+| 85% random masking | 1.943 | 0.329 |
+
+Accuracy of a guess with no context is about 0.28. This is a first, lightly trained baseline and may improve with longer training.
+
+**Takeaway:** most easy gains on human DNA come from memorizing repeats shared between training and test chromosomes. On clean windows, simple statistics are barely better than guessing, so small, reliable improvements are what matter.
 
 ## Roadmap
 
