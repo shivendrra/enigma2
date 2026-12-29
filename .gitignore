@@ -13,6 +13,8 @@ __pycache__/
 # C extensions
 *.exe
 
+*/*_data
+
 # Distribution / packaging
 .Python
 develop-eggs/
